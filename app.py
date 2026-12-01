@@ -58,6 +58,14 @@ with st.sidebar:
     if not api_key and not demo_mode:
         st.warning("Set OPENAI_API_KEY or enable Demo mode.")
     st.caption("Scores are transparent heuristics, not factual accuracy benchmarks.")
+    st.markdown("---")
+    st.markdown("### Pages")
+    page = st.radio("Choose a page", ["PromptCraft Dashboard", "PromptCraft Arena"], key="promptcraft_page")
+
+if page == "PromptCraft Arena":
+    from promptcraft.arena_ui import render_arena
+    render_arena(technique_names, demo_mode, model)
+    st.stop()
 
 st.markdown('<div class="hero"><div class="hero-kicker">University project · Prompt engineering lab</div><h1>Design a prompt. Compare the response.</h1><div class="muted">Run the same question through different techniques, inspect each prompt, and compare transparent heuristic scores.</div></div>', unsafe_allow_html=True)
 

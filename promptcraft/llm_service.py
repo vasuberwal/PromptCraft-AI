@@ -18,6 +18,8 @@ class GenerationResult:
     elapsed_seconds: float
     is_demo: bool = False
     error: str | None = None
+    model: str | None = None
+    token_usage: dict | None = None
 
 
 class LLMError(RuntimeError):
@@ -56,7 +58,7 @@ def generate_response(prompt: str, question: str, technique: str, *, demo_mode: 
     """Call an OpenAI-compatible endpoint or use an explicitly requested demo response."""
     api_key, base_url, model = model_configuration()
     if demo_mode:
-        return GenerationResult(_demo_response(question, technique), 0.0, is_demo=True)
+        return GenerationResult(_demo_response(question, technique), 0.0, is_demo=True, model=model)
     if not api_key:
         raise LLMError("No API key found. Set OPENAI_API_KEY, or enable Demo mode in the sidebar.")
 
@@ -73,7 +75,19 @@ def generate_response(prompt: str, question: str, technique: str, *, demo_mode: 
         content = payload["choices"][0]["message"]["content"]
         if not isinstance(content, str) or not content.strip():
             raise LLMError("The model returned an empty response.")
-        return GenerationResult(content.strip(), time.perf_counter() - start)
+        usage = payload.get("usage")
+        token_usage = None
+        if isinstance(usage, dict):
+            # Preserve only usage values the provider actually returned.
+            token_usage = {
+                key: usage[key]
+                for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+                if isinstance(usage.get(key), (int, float))
+            } or None
+        return GenerationResult(
+            content.strip(), time.perf_counter() - start,
+            model=payload.get("model", model), token_usage=token_usage,
+        )
     except requests.Timeout as exc:
         raise LLMError(f"The model request timed out after {timeout:g} seconds. Try again or check the API service.") from exc
     except requests.HTTPError as exc:

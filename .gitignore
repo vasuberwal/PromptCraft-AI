@@ -15,4 +15,9 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 data/experiments.json
+data/experiments.json.tmp
+data/arena_experiments.json
+data/arena_experiments.json.tmp
+data/arena_evaluations.json
+data/arena_evaluations.json.tmp
 .agents/
