@@ -26,12 +26,29 @@ class LLMError(RuntimeError):
     """A user-displayable model/API error."""
 
 
+def _streamlit_secret(name: str) -> str | None:
+    """Read a Streamlit Community Cloud secret without failing in local/demo mode."""
+    try:
+        import streamlit as st
+
+        value = st.secrets.get(name)
+    except Exception:
+        # Streamlit raises when no local secrets.toml exists; that is normal in Demo Mode.
+        return None
+    return str(value) if value not in (None, "") else None
+
+
+def _setting(name: str, default: str) -> str:
+    """Prefer process/.env variables, then Streamlit Cloud secrets, then a default."""
+    return os.getenv(name) or _streamlit_secret(name) or default
+
+
 def model_configuration() -> tuple[str | None, str, str]:
-    """Read model settings from environment; never embed credentials in code."""
+    """Read model settings from environment or Streamlit secrets; never hardcode credentials."""
     return (
-        os.getenv("OPENAI_API_KEY") or None,
-        os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
-        os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        os.getenv("OPENAI_API_KEY") or _streamlit_secret("OPENAI_API_KEY"),
+        _setting("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
+        _setting("OPENAI_MODEL", "gpt-4o-mini"),
     )
 
 

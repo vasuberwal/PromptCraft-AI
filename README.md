@@ -2,15 +2,15 @@
 
 PromptCraft is an educational Streamlit application for exploring how prompt engineering changes language-model responses. The prompt lab keeps a question constant across selected templates, displays prompts and responses, and compares responses using transparent text-pattern heuristics.
 
-> **Important copy-specific status:** The specified `outputs/PromptCraft` folder currently contains the original prompt lab, but does **not** contain the Arena modules (`promptcraft/arena.py`, `promptcraft/arena_ui.py`) or Arena navigation in `app.py`. Arena details below document the implemented Arena design found in the sibling source tree, but Arena is not runnable from this folder as currently checked. No Python files were changed for this README update.
+PromptCraft Arena is integrated in this project. Demo responses are clearly labeled and excluded from research rankings; human-rated research summaries require live model responses and actual submitted ratings.
 
 ## Project Overview
 
-The project has a prompt engineering lab and an Arena benchmark experience in its Arena-enabled source version. The lab supports five prompting techniques, optional OpenAI-compatible chat-completions integration, labeled demo responses, experiment history, heuristic scores, charts, and CSV history export. Arena extends comparisons with a fixed benchmark, repeated runs, anonymous human ratings, leaderboards, category comparisons, and exports.
+The project has a prompt engineering lab and a PromptCraft Arena benchmark experience. The lab supports five prompting techniques, optional OpenAI-compatible chat-completions integration, labeled demo responses, experiment history, heuristic scores, charts, and CSV history export. Arena extends comparisons with a fixed benchmark, repeated runs, anonymous human ratings, leaderboards, category comparisons, and exports.
 
 ## Problem Statement
 
-Prompt engineering is commonly taught as a set of patterns without a consistent way to compare them. PromptCraft lets users hold a question constant, vary the technique, and inspect the resulting prompt and response. Arena adds a repeatable benchmark and blind human evaluation to the broader project. The Arena source files are absent from this output-folder copy, so that workflow cannot currently be launched here.
+Prompt engineering is commonly taught as a set of patterns without a consistent way to compare them. PromptCraft lets users hold a question constant, vary the technique, and inspect the resulting prompt and response. Arena adds a repeatable benchmark and blind human evaluation.
 
 ## Project Objectives
 
@@ -19,7 +19,7 @@ Prompt engineering is commonly taught as a set of patterns without a consistent 
 - Provide transparent heuristic indicators for classroom discussion.
 - Preserve experiment history and support data export.
 - Clearly distinguish demo placeholders, live model outputs, heuristic scores, and human ratings.
-- Support benchmark repetitions and blind evaluation in the Arena-enabled source version.
+- Support benchmark repetitions and blind evaluation in PromptCraft Arena.
 
 ## Prompt Engineering Techniques
 
@@ -39,6 +39,7 @@ Prompt engineering is commonly taught as a set of patterns without a consistent 
 - Clarity, relevance, structure, and instruction-adherence heuristic scores on a 0–100 scale.
 - Comparison charts, saved experiment history, dashboard metrics, and experiment CSV export.
 - Four built-in sample test questions.
+- PromptCraft Arena: ten categorized benchmark questions, repeated comparisons, anonymous ratings, leaderboard, and exports.
 
 Heuristic scores reflect observable text patterns only. They do not establish correctness, factuality, safety, or general model quality.
 
@@ -46,7 +47,7 @@ Heuristic scores reflect observable text patterns only. They do not establish co
 
 ### Overview
 
-In the Arena-enabled source version, PromptCraft Arena runs a fixed benchmark across prompt techniques, stores repeated experiment results, supports blind human evaluations, and summarizes only live responses with submitted human ratings. Demo responses are excluded from Arena research summaries.
+PromptCraft Arena runs a fixed benchmark across prompt techniques, stores repeated experiment results, supports blind human evaluations, and summarizes only live responses with submitted human ratings. Demo responses are excluded from Arena research summaries.
 
 ### Benchmark questions
 
@@ -76,11 +77,11 @@ The Arena-enabled research view provides an overall human-evaluation leaderboard
 
 ### CSV and JSON exports
 
-The full Arena implementation provides experiment-results CSV, human-evaluation CSV, and complete benchmark-summary JSON exports. The prompt lab in this folder provides experiment-history CSV. Arena exports are unavailable from this output-folder snapshot until the missing Arena modules and navigation are included.
+The Arena page provides experiment-results CSV, human-evaluation CSV, and complete benchmark-summary JSON exports. The prompt lab separately provides experiment-history CSV.
 
 ### Availability and verification status
 
-Inspection of this folder found no `promptcraft/arena.py`, no `promptcraft/arena_ui.py`, no Arena page selector in `app.py`, and no Arena tests. Thus the Arena behavior above documents the broader Arena-enabled project, but is **not verified or executable from this folder**. The available checked-in tests here are `tests/test_core.py`. No test run or live API call is claimed by this README update.
+The Arena modules are `promptcraft/arena.py` and `promptcraft/arena_ui.py`. `app.py` connects the Arena renderer to the sidebar page selector, and `tests/test_arena.py` covers benchmark persistence, blind ratings, summaries, and exports. Mocked API tests do not establish successful external API connectivity.
 
 ## Technology Stack
 
@@ -89,14 +90,14 @@ Inspection of this folder found no `promptcraft/arena.py`, no `promptcraft/arena
 | Python 3.10+ | Application logic |
 | Streamlit | User interface |
 | Pandas | Data tables and CSV handling |
-| JSON | Local experiment records; Arena summary format in the full source version |
+| JSON | Local experiment records and Arena summary export |
 | OpenAI-compatible HTTP API | Optional live model integration |
 | Plotly | Comparison charts |
 | pytest | Automated tests |
 
 ## Project Folder Structure
 
-### Files present in this output-folder copy
+### Project files
 
 ```text
 .
@@ -106,23 +107,17 @@ Inspection of this folder found no `promptcraft/arena.py`, no `promptcraft/arena
 │   ├── prompt_techniques.py     # Five prompt templates
 │   ├── llm_service.py           # Provider configuration, API requests, demo mode, and errors
 │   ├── evaluator.py             # Explainable heuristic scores
-│   └── history.py               # JSON history persistence and CSV flattening
+│   ├── history.py               # JSON history persistence and CSV flattening
+│   ├── arena.py                 # Benchmark data, blind ratings, and research summaries
+│   └── arena_ui.py              # Arena Streamlit page
 ├── tests/test_core.py           # Core application tests
+├── tests/test_arena.py          # Arena tests
 ├── data/                        # Local saved experiment data
 ├── requirements.txt
 ├── .env.example
+├── .streamlit/secrets.toml.example
 └── README.md
 ```
-
-### Additional Arena modules in the broader source version
-
-```text
-promptcraft/
-├── arena.py                     # Benchmark catalog, repeats, blind ratings, summaries, and exports
-└── arena_ui.py                  # Arena Streamlit interface
-```
-
-Those Arena files are not present in the specified output-folder copy.
 
 ## Installation for macOS
 
@@ -145,7 +140,7 @@ source .venv/bin/activate
 streamlit run app.py
 ```
 
-Open the local address printed by Streamlit. This output-folder copy currently runs the prompt lab; Arena navigation is absent.
+Open the local address printed by Streamlit. Select **PromptCraft Arena** under **Pages** in the sidebar to use the benchmark laboratory.
 
 ## Demo Mode vs Live API Mode
 
@@ -154,7 +149,7 @@ Open the local address printed by Streamlit. This output-folder copy currently r
 | Demo Mode | Returns visibly labeled sample placeholders. It does not perform model inference. |
 | Live API Mode | Sends the rendered prompt to a configured OpenAI-compatible `/chat/completions` endpoint. Requires a valid key, endpoint, and provider-supported model. |
 
-The app reads settings from `.env` or the process environment:
+The app reads settings from `.env`, process environment variables, or Streamlit secrets (including Community Cloud secrets):
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -162,13 +157,27 @@ The app reads settings from `.env` or the process environment:
 | `OPENAI_BASE_URL` | API root | `https://api.openai.com/v1` |
 | `OPENAI_MODEL` | Model identifier accepted by the provider | `gpt-4o-mini` |
 
-Without a key, Demo mode starts enabled and labels placeholder output. Do not turn it off until valid credentials and model settings are configured. No successful external API call is claimed here.
+Without a key, Demo mode starts enabled and labels placeholder output. Do not turn it off until valid credentials and model settings are configured. In Community Cloud, add the TOML settings under **Advanced settings → Secrets**; never commit the real `.env` or `secrets.toml`.
+
+## Deploy on Streamlit Community Cloud
+
+The Streamlit entry point is the repository-root `app.py`, and `requirements.txt` is alongside it. Commit and push the project files to the GitHub branch you plan to deploy. In Community Cloud, create an app using repository `vasuberwal/PromptCraft-AI`, the desired branch (typically `main`), and entrypoint `app.py`. In **Advanced settings**, select Python 3.12 and add secrets such as:
+
+```toml
+OPENAI_API_KEY = "your-provider-key"
+OPENAI_BASE_URL = "https://api.openai.com/v1"
+OPENAI_MODEL = "gpt-4o-mini"
+```
+
+The API key is optional: without it, the app starts in labeled Demo Mode. Add only the key required by your compatible provider. The app reads these values from `st.secrets` on Community Cloud and from environment variables or `.env` locally.
+
+Community Cloud runs the app from the repository. Its local JSON files are suitable for a classroom demo, but should not be treated as durable hosted storage. Use an external database or storage service if benchmark history must survive app restarts or be shared between users. See Streamlit's current [deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) and [secrets management](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
 
 ## Evaluation Methodology
 
 The prompt lab computes heuristic indicators from output text patterns. They are not factuality or accuracy measurements.
 
-Arena, in its full source version, compares the same 10 tasks across five techniques, with 1–3 repetitions. Human evaluators score anonymous A–E responses on four 1–5 dimensions. Leaderboards and category charts aggregate only live model responses that have actual submitted ratings. Results describe only this benchmark and evaluation method; they should not be generalized beyond that evidence. No Arena experiment or human-rating results are claimed for this folder.
+Arena compares the same 10 tasks across five techniques, with 1–3 repetitions. Human evaluators score anonymous A–E responses on four 1–5 dimensions. Leaderboards and category charts aggregate only live model responses that have actual submitted ratings. Results describe only this benchmark and evaluation method; they should not be generalized beyond that evidence.
 
 ## Testing Information
 
@@ -178,7 +187,7 @@ Run the tests present in this folder with:
 pytest -q
 ```
 
-`tests/test_core.py` covers the existing prompt-lab code. There are no Arena tests in this copy. The README update did not run the test suite, so no pass count is asserted. Tests using mocked API responses would not prove live provider connectivity.
+`tests/test_core.py` and `tests/test_arena.py` cover the prompt lab and Arena. Tests using mocked API responses do not prove live provider connectivity.
 
 ## Limitations
 
@@ -188,11 +197,11 @@ pytest -q
 - Human scores may differ across evaluators, and small samples can make rankings unstable.
 - Repeated calls characterize only the stored configuration and may change as hosted models are updated.
 - Local JSON persistence is intended for a small educational project, not concurrent large-scale deployment.
-- The Arena modules and navigation are absent from this output-folder copy, so Arena is not runnable here.
+- Hosted local JSON storage may be lost when the app environment restarts; use external persistence for durable records.
 
 ## Future Scope
 
-- Add the Arena modules and navigation to the distributable PromptCraft folder.
+- Add durable shared storage for hosted experiment and evaluation records.
 - Add configurable benchmarks and rubric customization.
 - Support additional model providers with clear provenance and cost reporting when available.
 - Add evaluator agreement analysis when enough human ratings exist.
@@ -205,4 +214,4 @@ pytest -q
 
 ## Existing Project Notes
 
-Review `.env.example` for configuration names, `requirements.txt` for dependencies, and `tests/test_core.py` for the checked-in test coverage. Never commit `.env` credentials or describe demo placeholders as live model output.
+Review `.env.example` for local configuration names, `requirements.txt` for dependencies, and `tests/` for test coverage. Never commit `.env` or Streamlit secrets, and never describe demo placeholders as live model output.
