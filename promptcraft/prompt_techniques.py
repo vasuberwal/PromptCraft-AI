@@ -65,6 +65,8 @@ TECHNIQUES: dict[str, Callable[[str], str]] = {
 
 def build_prompt(technique: str, question: str) -> PromptTemplate:
     """Build a named prompt, rejecting unknown techniques with a useful error."""
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Question must be a non-empty string.")
     try:
         return PromptTemplate(technique, TECHNIQUES[technique](question.strip()))
     except KeyError as exc:

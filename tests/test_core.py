@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from promptcraft.evaluator import compare_results, evaluate_response
 from promptcraft.history import history_dataframe, load_history, save_experiment
 from promptcraft.llm_service import generate_response
@@ -64,3 +66,42 @@ def test_json_history_and_csv_rows(tmp_path):
 def test_compare_results_ignores_missing_scores():
     assert compare_results([{"technique": "x", "scores": None}]) is None
     assert compare_results([{"technique": "x", "scores": {"Overall": 62}}]) == {"technique": "x", "score": 62.0}
+
+
+def test_prompt_builder_rejects_empty_and_invalid_inputs():
+    with pytest.raises(ValueError, match="non-empty"):
+        build_prompt("Zero-shot", "  ")
+    with pytest.raises(ValueError, match="non-empty"):
+        build_prompt("Zero-shot", None)
+    with pytest.raises(ValueError, match="Unknown prompt technique"):
+        build_prompt("Unknown", "question")
+
+
+def test_prompt_builder_handles_large_question_without_truncating():
+    long_question = "topic " * 50_000
+    prompt = build_prompt("Zero-shot", long_question).prompt
+    assert long_question.strip() in prompt
+
+
+def test_evaluator_handles_empty_response_and_rejects_non_string_values():
+    scores = evaluate_response("question", "prompt", "", "Zero-shot")
+    assert set(scores) == {"Clarity", "Relevance", "Structure", "Instruction adherence", "Overall"}
+    assert all(0 <= value <= 100 for value in scores.values())
+    with pytest.raises(ValueError, match="must be strings"):
+        evaluate_response("question", "prompt", None, "Zero-shot")
+
+
+def test_history_handles_missing_and_malformed_json(tmp_path):
+    missing = tmp_path / "missing.json"
+    malformed = tmp_path / "malformed.json"
+    malformed.write_text("{not valid json", encoding="utf-8")
+    assert load_history(missing) == []
+    assert load_history(malformed) == []
+
+
+def test_history_csv_export_includes_header_for_saved_experiment(tmp_path):
+    path = tmp_path / "history.json"
+    save_experiment("question", [{"technique": "Zero-shot", "prompt": "p", "response": "r",
+                                  "elapsed_seconds": .1, "is_demo": True, "scores": None}], path)
+    csv_text = history_dataframe(load_history(path)).to_csv(index=False)
+    assert "timestamp" in csv_text and "technique" in csv_text and "Zero-shot" in csv_text

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass
+from urllib.parse import urlsplit, urlunsplit
 
 import requests
 from dotenv import load_dotenv
@@ -35,21 +36,36 @@ def _streamlit_secret(name: str) -> str | None:
     except Exception:
         # Streamlit raises when no local secrets.toml exists; that is normal in Demo Mode.
         return None
-    return str(value) if value not in (None, "") else None
+    return str(value).strip() if value not in (None, "") and str(value).strip() else None
 
 
 def _setting(name: str, default: str) -> str:
     """Prefer process/.env variables, then Streamlit Cloud secrets, then a default."""
-    return os.getenv(name) or _streamlit_secret(name) or default
+    return (os.getenv(name) or _streamlit_secret(name) or default).strip()
 
 
 def model_configuration() -> tuple[str | None, str, str]:
     """Read model settings from environment or Streamlit secrets; never hardcode credentials."""
     return (
-        os.getenv("OPENAI_API_KEY") or _streamlit_secret("OPENAI_API_KEY"),
+        (os.getenv("OPENAI_API_KEY") or "").strip() or _streamlit_secret("OPENAI_API_KEY"),
         _setting("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
         _setting("OPENAI_MODEL", "gpt-4o-mini"),
     )
+
+
+def safe_endpoint_label(base_url: str) -> str:
+    """Hide URL credentials, query parameters, and fragments in the sidebar label."""
+    try:
+        parts = urlsplit(base_url)
+        hostname = parts.hostname
+        if not parts.scheme or not hostname:
+            return "Configured endpoint"
+        if ":" in hostname and not hostname.startswith("["):
+            hostname = f"[{hostname}]"
+        port = f":{parts.port}" if parts.port else ""
+        return urlunsplit((parts.scheme, hostname + port, parts.path.rstrip("/"), "", ""))
+    except ValueError:
+        return "Configured endpoint"
 
 
 def _demo_response(question: str, technique: str) -> str:
@@ -73,6 +89,12 @@ def _demo_response(question: str, technique: str) -> str:
 def generate_response(prompt: str, question: str, technique: str, *, demo_mode: bool = False,
                       timeout: float = 30.0) -> GenerationResult:
     """Call an OpenAI-compatible endpoint or use an explicitly requested demo response."""
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise LLMError("The prompt is empty. Enter a question and try again.")
+    if not isinstance(question, str) or not question.strip():
+        raise LLMError("The question is empty. Enter a question and try again.")
+    if timeout <= 0:
+        raise LLMError("Request timeout must be greater than zero seconds.")
     api_key, base_url, model = model_configuration()
     if demo_mode:
         return GenerationResult(_demo_response(question, technique), 0.0, is_demo=True, model=model)
@@ -91,7 +113,7 @@ def generate_response(prompt: str, question: str, technique: str, *, demo_mode: 
         payload = result.json()
         content = payload["choices"][0]["message"]["content"]
         if not isinstance(content, str) or not content.strip():
-            raise LLMError("The model returned an empty response.")
+            raise LLMError("The model API returned an empty or non-text response.")
         usage = payload.get("usage")
         token_usage = None
         if isinstance(usage, dict):
@@ -115,6 +137,11 @@ def generate_response(prompt: str, question: str, technique: str, *, demo_mode: 
                 detail = exc.response.json().get("error", {}).get("message", "")
             except (ValueError, AttributeError):
                 detail = exc.response.text[:300]
+        if api_key and detail:
+            detail = detail.replace(api_key, "[REDACTED]")
+        detail = detail.strip()[:300]
         raise LLMError(f"Model API returned HTTP {status}. {detail}".strip()) from exc
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
-        raise LLMError(f"Could not get a valid response from the model API: {exc}") from exc
+    except requests.RequestException as exc:
+        raise LLMError("Unable to reach the model API. Check the base URL, network connection, and provider availability.") from exc
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise LLMError("The model API returned an invalid response payload. Check the provider's compatible API format.") from exc

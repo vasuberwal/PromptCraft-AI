@@ -112,10 +112,13 @@ The Arena modules are `promptcraft/arena.py` and `promptcraft/arena_ui.py`. `app
 │   └── arena_ui.py              # Arena Streamlit page
 ├── tests/test_core.py           # Core application tests
 ├── tests/test_arena.py          # Arena tests
+├── tests/test_app.py            # Streamlit AppTest navigation and demo flows
 ├── data/                        # Local saved experiment data
+├── .streamlit/
+│   ├── config.toml              # Dark theme and hosted server defaults
+│   └── secrets.toml.example     # Safe template; actual secrets file is ignored
 ├── requirements.txt
 ├── .env.example
-├── .streamlit/secrets.toml.example
 └── README.md
 ```
 
@@ -171,7 +174,7 @@ OPENAI_MODEL = "gpt-4o-mini"
 
 The API key is optional: without it, the app starts in labeled Demo Mode. Add only the key required by your compatible provider. The app reads these values from `st.secrets` on Community Cloud and from environment variables or `.env` locally.
 
-Community Cloud runs the app from the repository. Its local JSON files are suitable for a classroom demo, but should not be treated as durable hosted storage. Use an external database or storage service if benchmark history must survive app restarts or be shared between users. See Streamlit's current [deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) and [secrets management](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
+Community Cloud runs the app from the repository. Its local JSON files are suitable for a classroom demo, but should not be treated as durable hosted storage. Use an external database or storage service if benchmark history must survive app restarts or be shared between users. See Streamlit's current [deployment instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy), [secrets management](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management), and [data persistence guidance](https://docs.streamlit.io/develop/concepts/connections/connecting-to-data).
 
 ## Evaluation Methodology
 
@@ -187,7 +190,7 @@ Run the tests present in this folder with:
 pytest -q
 ```
 
-`tests/test_core.py` and `tests/test_arena.py` cover the prompt lab and Arena. Tests using mocked API responses do not prove live provider connectivity.
+`tests/test_core.py`, `tests/test_arena.py`, and `tests/test_app.py` cover the prompt lab, Arena, API error handling, and Streamlit Demo Mode navigation. Tests using mocked API responses do not prove live provider connectivity.
 
 ## Limitations
 

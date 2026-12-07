@@ -54,6 +54,7 @@ def render_arena(technique_names: list[str], demo_mode: bool, model: str) -> Non
             total = len(selected_labels) * repetitions * len(techniques)
             completed = 0
             all_saved = []
+            save_failures = 0
             for label in selected_labels:
                 benchmark = question_labels[label]
                 results, blind_groups = [], []
@@ -83,11 +84,17 @@ def render_arena(technique_names: list[str], demo_mode: bool, model: str) -> Non
                     if not demo_mode and all(r["response"] for r in group_results):
                         blind_groups.append(create_blind_group(benchmark["id"], repetition, group_results))
                 if any(r["response"] for r in results):
-                    saved = save_arena_run(benchmark, results, blind_groups=blind_groups)
-                    all_saved.append(saved)
+                    try:
+                        saved = save_arena_run(benchmark, results, blind_groups=blind_groups)
+                        all_saved.append(saved)
+                    except OSError:
+                        save_failures += 1
             progress.empty()
             st.session_state["arena_last_runs"] = all_saved
-            st.success(f"Saved {len(all_saved)} benchmark question run(s). {'Demo placeholders are excluded from research metrics.' if demo_mode else 'Live responses are available for blind evaluation.'}")
+            if all_saved:
+                st.success(f"Saved {len(all_saved)} benchmark question run(s). {'Demo placeholders are excluded from research metrics.' if demo_mode else 'Live responses are available for blind evaluation.'}")
+            if save_failures:
+                st.error(f"{save_failures} generated question run(s) could not be saved. Check local storage permissions and try again.")
 
         for run in st.session_state.get("arena_last_runs", []):
             with st.expander(f"{run['category']} · {run['question_id']} · {'DEMO' if run['is_demo'] else 'LIVE MODEL'}", expanded=False):
@@ -162,9 +169,13 @@ def render_arena(technique_names: list[str], demo_mode: bool, model: str) -> Non
                     if any(value is None for rate in ratings.values() for value in rate.values()):
                         st.error("Rate every response on all four dimensions before submitting.")
                     else:
-                        saved = save_human_evaluation(group, ratings)
-                        st.session_state["arena_revealed_evaluation"] = saved
-                        st.rerun()
+                        try:
+                            saved = save_human_evaluation(group, ratings)
+                        except OSError:
+                            st.error("Ratings could not be saved. Check local storage permissions and try again.")
+                        else:
+                            st.session_state["arena_revealed_evaluation"] = saved
+                            st.rerun()
 
         revealed = st.session_state.get("arena_revealed_evaluation")
         if revealed:

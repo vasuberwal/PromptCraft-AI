@@ -14,6 +14,8 @@ def _clamp(value: float) -> int:
 
 def evaluate_response(question: str, prompt: str, response: str, technique: str) -> dict[str, int | float]:
     """Score observable response features with deterministic, inspectable rules."""
+    if not all(isinstance(value, str) for value in (question, prompt, response, technique)):
+        raise ValueError("Question, prompt, response, and technique must be strings.")
     text = response.strip()
     words = re.findall(r"\b\w+\b", text)
     lower = text.lower()
